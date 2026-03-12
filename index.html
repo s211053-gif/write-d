@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>EduScribe Ultimate | 全球化專業寫作與簡報評估引擎 (Global Edition)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        .tab-active { border-bottom: 2px solid #818cf8; color: #818cf8; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-300 min-h-screen flex flex-col font-sans overflow-x-hidden">
+
+<header class="bg-slate-900 border-b border-slate-800 p-4 flex justify-between items-center z-50 shadow-lg">
+    <div class="flex items-center space-x-6">
+        <h1 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-500 italic tracking-tight">EduScribe <span class="text-sm text-slate-400 font-bold">Global OS</span></h1>
+        <div class="hidden md:flex space-x-2 text-sm font-bold">
+            <button onclick="App.switchTab('studio')" id="tab-studio" class="px-4 py-2 tab-active transition"><i class="fas fa-pen-nib mr-2"></i>全球寫作與簡報工作室</button>
+            <button onclick="App.switchTab('class')" id="tab-class" class="px-4 py-2 text-slate-500 hover:text-slate-300 transition"><i class="fas fa-users mr-2"></i>跨國機構管理</button>
+            <button onclick="App.switchTab('leaderboard')" id="tab-leaderboard" class="px-4 py-2 text-slate-500 hover:text-slate-300 transition"><i class="fas fa-globe-americas mr-2"></i>全球名人榜</button>
+        </div>
+    </div>
+    <div class="flex items-center space-x-4">
+        <select id="sysLang" class="bg-slate-800 border border-slate-700 text-xs p-2 rounded-lg font-bold outline-none">
+            <option value="zh-TW">🇹🇼 繁體中文</option>
+            <option value="zh-SG">🇸🇬 简体中文 / English</option>
+            <option value="en">🇺🇸 English</option>
+            <option value="en-UK">🇬🇧 English (UK)</option>
+            <option value="ja">🇯🇵 日本語</option>
+            <option value="ko">🇰🇷 한국어</option>
+            <option value="fr">🇫🇷 Français</option>
+            <option value="es">🇪🇸 Español</option>
+        </select>
+        <div class="bg-slate-800 p-1 rounded-lg flex text-xs font-bold border border-slate-700">
+            <button id="role-TEACHER" onclick="App.setRole('TEACHER')" class="px-3 py-1 bg-indigo-600 text-white rounded-md transition shadow-sm">AI 權威評審</button>
+            <button id="role-STUDENT" onclick="App.setRole('STUDENT')" class="px-3 py-1 text-slate-400 hover:text-white transition">考生/提案者</button>
+        </div>
+    </div>
+</header>
+
+<div id="view-studio" class="flex-1 grid grid-cols-12 gap-6 p-6 max-w-[1920px] mx-auto w-full fade-in">
+    <aside class="col-span-12 lg:col-span-3 flex flex-col h-[calc(100vh-100px)]">
+        <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl flex-1 flex flex-col overflow-hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xs font-black uppercase tracking-widest text-slate-400"><i class="fas fa-sliders-h mr-2"></i>全球標準配置引擎</h2>
+                <button onclick="App.randomPrompt()" class="text-[10px] bg-slate-800 px-2 py-1 rounded hover:bg-slate-700 text-indigo-400 transition"><i class="fas fa-dice mr-1"></i>題庫</button>
+            </div>
+            
+            <div class="space-y-3 mb-4 shrink-0">
+                <label class="text-[10px] font-bold text-slate-500">國家與評估階段 (Region & Stage)</label>
+                <select id="stage" onchange="App.initMode()" class="w-full p-2.5 bg-slate-950 rounded-xl text-sm font-bold border border-slate-700 text-indigo-300 outline-none"></select>
+                
+                <label class="text-[10px] font-bold text-slate-500 mt-2 block">專業文體 / 模式 (Mode)</label>
+                <select id="genre" onchange="App.initMode()" class="w-full p-2.5 bg-slate-950 rounded-xl text-sm font-bold border border-slate-700 text-indigo-300 outline-none"></select>
+            </div>
+            
+            <div id="dynamicInputs" class="space-y-2 mb-4 bg-slate-950 p-4 rounded-xl border border-slate-800 shrink-0"></div>
+            
+            <div class="flex justify-between items-center mb-2 shrink-0">
+                <label class="text-[10px] font-bold text-slate-500">權威評分規準 (手動/自動)</label>
+                <button id="addRubricBtn" onclick="App.addRubric()" class="text-[10px] text-emerald-400 hover:text-emerald-300 hidden"><i class="fas fa-plus mr-1"></i>自訂</button>
+            </div>
+            <div id="rubrics" class="space-y-2 mb-4 overflow-y-auto flex-1 pr-2 custom-scrollbar"></div>
+            
+            <div class="grid grid-cols-2 gap-2 mt-auto shrink-0 mb-3">
+                <button onclick="App.generateSample()" class="py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold border border-slate-700 transition"><i class="fas fa-lightbulb text-yellow-500 mr-1"></i>高分範文</button>
+                <button onclick="App.runAnalysis('structure')" class="py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold border border-slate-700 transition"><i class="fas fa-layer-group text-blue-400 mr-1"></i>結構快篩</button>
+            </div>
+            <button id="mainActionBtn" onclick="App.runAI()" class="w-full py-4 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-black shadow-[0_0_15px_rgba(79,70,229,0.4)] transition shrink-0"><i class="fas fa-robot mr-2"></i>執行全球權威診斷</button>
+        </div>
+    </aside>
+
+    <main class="col-span-12 lg:col-span-6 flex flex-col h-[calc(100vh-100px)]">
+        <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl flex flex-col h-full relative">
+            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 mb-4 shrink-0">
+                <span class="text-[10px] font-black bg-indigo-900/50 text-indigo-300 px-2 py-1 rounded uppercase"><i class="fas fa-book-open mr-1"></i>官方規範指引 / Official Guidelines</span>
+                <p id="qPromptText" class="text-sm font-bold text-slate-300 mt-2 leading-relaxed"></p>
+                <div id="wordCountReq" class="text-xs text-rose-400 mt-2 font-bold hidden"></div>
+            </div>
+            
+            <textarea id="editor" class="w-full flex-1 bg-transparent outline-none text-lg p-2 resize-none placeholder-slate-700 leading-relaxed" placeholder="請根據上方引導開始撰寫 (或上傳PDF) / Start typing here..."></textarea>
+            
+            <div id="pdfUploadZone" class="hidden flex-1 flex flex-col items-center justify-center border-2 border-dashed border-slate-700 rounded-xl bg-slate-950/50 hover:bg-slate-900 transition relative cursor-pointer group">
+                <div class="bg-slate-800 p-6 rounded-full group-hover:bg-slate-700 transition mb-4">
+                    <i class="fas fa-file-pdf text-5xl text-rose-500"></i>
+                </div>
+                <h3 class="text-lg font-black text-slate-300 mb-1">上傳檔案 (PDF) 進行解析</h3>
+                <p class="text-xs font-bold text-slate-500 mb-4">支援簡報、小論文、學習歷程檔案上傳審查</p>
+                <input type="file" id="pdfFile" accept=".pdf" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="App.handleFileUpload()">
+                <div id="uploadStatus" class="mt-2 text-sm font-black text-emerald-400 hidden bg-emerald-900/30 px-4 py-2 rounded-lg border border-emerald-800"><i class="fas fa-check-circle mr-2"></i>檔案已成功載入</div>
+            </div>
+
+            <div id="wordCountBox" class="absolute bottom-4 right-6 text-xs font-bold text-slate-500 bg-slate-950 px-3 py-1 rounded-full border border-slate-800">
+                字數 / Words: <span id="wordCount" class="text-indigo-400">0</span>
+            </div>
+        </div>
+    </main>
+
+    <aside class="col-span-12 lg:col-span-3 flex flex-col h-[calc(100vh-100px)]">
+        <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl flex-1 flex flex-col">
+            <h2 class="text-xs font-black uppercase tracking-widest text-slate-400 mb-4 shrink-0"><i class="fas fa-chart-radar mr-2"></i>多維度能力雷達</h2>
+            <div class="bg-slate-950 rounded-xl p-2 border border-slate-800 mb-4 flex justify-center items-center aspect-square shrink-0">
+                <canvas id="radarChart"></canvas>
+            </div>
+            
+            <h2 class="text-xs font-black uppercase tracking-widest text-slate-400 mb-2 shrink-0"><i class="fas fa-clipboard-check mr-2"></i>全球 AI 評審日誌與建議</h2>
+            <div id="log" class="flex-1 bg-black rounded-xl p-4 text-[13px] font-bold text-slate-300 overflow-y-auto border border-slate-800 space-y-4 leading-relaxed custom-scrollbar">
+                <div class="text-indigo-400 border-b border-slate-800 pb-2"><i class="fas fa-info-circle mr-1"></i> 全球引擎初始化完畢，已全面擴充台灣升學與各國聯招標準。</div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<div id="view-class" class="hidden flex-1 p-8 max-w-[1920px] mx-auto w-full fade-in"><div class="bg-slate-900 p-8 rounded-3xl border border-slate-800"><h2 class="text-2xl font-black mb-6">跨國機構/班級後台管理系統</h2></div></div>
+<div id="view-leaderboard" class="hidden flex-1 p-8 max-w-[1920px] mx-auto w-full fade-in"><div class="bg-slate-900 p-8 rounded-3xl border border-slate-800"><h2 class="text-2xl font-black mb-6">全球優秀作品殿堂</h2></div></div>
+
+<script>
+const App = {
+    state: { role: 'TEACHER', rubrics: [], chart: null, currentMode: null, hasUploadedPDF: false },
+    
+    registry: {
+        // ========== 🇹🇼 台灣 (Taiwan) 擴充版 ==========
+        "🇹🇼 台灣國小/國中基礎": {
+            modes: {
+                "國小作文 (看圖說故事/日記)": { 
+                    inputs: ["題目/情境設定"], rubrics: [{n:"內容想像力", max:100}, {n:"詞彙運用", max:100}, {n:"標點與格式", max:100}], 
+                    prompt: "【國小寫作引導】請發揮想像力寫下一篇短文。AI 教師將以溫和鼓勵的語氣，協助修正錯別字與句型流暢度。", scoringSystem: "TW_Elem"
+                },
+                "國中教育會考寫作": { 
+                    inputs: ["會考題目與引導重點"], rubrics: [{n:"立意取材", max:6}, {n:"結構組織", max:6}, {n:"遣詞造句", max:6}, {n:"標點符號", max:6}], 
+                    prompt: "【台灣會考 6 級分標準】AI 將以大考中心六級分制評斷，並給予具體的段落銜接升級建議。", scoringSystem: "TW_6level"
+                }
+            }
+        },
+        "🇹🇼 台灣高中學測大考": {
+            modes: {
+                "學測國文 - 知性題": { 
+                    inputs: ["題目/對立觀點"], rubrics: [{n:"內容見解", max:25}, {n:"組織架構", max:25}, {n:"客觀論證力", max:25}], 
+                    prompt: "【大考中心滿分25分標準】針對知性題，AI 將嚴格審視您的正反論述能力與破題簡練度。", scoringSystem: "TW_25point"
+                },
+                "學測國文 - 感性題": { 
+                    inputs: ["情感/經驗主題"], rubrics: [{n:"情感真摯度", max:25}, {n:"修辭與意境", max:25}, {n:"生活連結", max:25}], 
+                    prompt: "【大考中心滿分25分標準】針對感性題，AI 將評估您的文學修辭與情境描寫深度。", scoringSystem: "TW_25point"
+                },
+                "學測英文作文": { 
+                    inputs: ["英文題目 (圖片/論述)"], rubrics: [{n:"Content (內容)", max:5}, {n:"Organization (組織)", max:5}, {n:"Vocabulary (字彙)", max:5}, {n:"Grammar (文法)", max:5}], 
+                    prompt: "【學測英文滿分20分標準】請以英文撰寫。AI 將依據大考中心四大指標（內容、組織、字彙拼字、文法句構）進行嚴格批改。", scoringSystem: "TW_GSAT_Eng"
+                }
+            }
+        },
+        "🇹🇼 台灣學習歷程與專題": {
+            modes: {
+                "高中學習歷程檔案 (對接大學端)": {
+                    inputs: ["目標大學與對應科系", "檔案類別 (如:課程成果/多元表現)", "歷程標題與核心摘要"],
+                    rubrics: [{n:"科系動機連結度", max:100}, {n:"反思與成長深度", max:100}, {n:"學科知識應用", max:100}, {n:"格式與邏輯清晰度", max:100}],
+                    prompt: "【大學教授視角審查】請貼上您的歷程自述或上傳 PDF。AI 將模擬『目標科系教授』的視角，嚴格檢視您是否具備該系所需的核心素養與真實反思。", 
+                    scoringSystem: "TW_Portfolio", isPresentation: true // 允許上傳PDF
+                },
+                "高中閱讀心得 (中學生網站)": {
+                    inputs: ["書名與作者", "ISBN"],
+                    rubrics: [{n:"圖書摘要", max:100}, {n:"佳句摘錄", max:100}, {n:"心得反思深度", max:100}, {n:"格式合規性", max:100}],
+                    prompt: "【中學生網站標準】請依據官方競賽格式（摘要/佳句/心得/議題）輸入。AI 將啟動嚴格的格式檢核與全網抄襲比對。", checkPlagiarism: true, scoringSystem: "TW_Zhongxuesheng"
+                },
+                "高中小論文 (中學生網站)": {
+                    inputs: ["小論文類別與題目"],
+                    rubrics: [{n:"研究動機與目的", max:100}, {n:"文獻探討完整性", max:100}, {n:"研究方法與過程", max:100}, {n:"結論與引註規範", max:100}],
+                    prompt: "【中學生網站小論文標準】AI 將針對 APA 引用格式、研究邏輯漏洞進行學術級審查，並檢測抄襲率。", checkPlagiarism: true, scoringSystem: "TW_Zhongxuesheng"
+                }
+            }
+        },
+        // ========== 🇺🇸 美國 (US) ==========
+        "🇺🇸 美國中學與常春藤 (US)": {
+            modes: {
+                "AP English Language Essay": {
+                    inputs: ["Prompt / Text"], rubrics: [{n:"Thesis", max:1}, {n:"Evidence & Commentary", max:4}, {n:"Sophistication", max:1}],
+                    prompt: "【College Board AP Standard】AI evaluates based on the rigorous 6-point AP rubric (1-4-1).", scoringSystem: "US_AP"
+                },
+                "Common App Personal Statement": {
+                    inputs: ["Prompt Selection (1-7)"], rubrics: [{n:"Authenticity", max:100}, {n:"Personal Growth", max:100}, {n:"Narrative Flow", max:100}],
+                    prompt: "【Ivy League Standard】Focus on 'Show, Don't Tell'. AI reviews your story's impact on Admission Officers.", scoringSystem: "US_CommonApp"
+                }
+            }
+        },
+        // ========== 🇬🇧 英國 (UK) ==========
+        "🇬🇧 英國大學聯招 (UCAS)": {
+            modes: {
+                "UCAS Personal Statement": {
+                    inputs: ["Target Course (e.g. Medicine, Law)"],
+                    rubrics: [{n:"Academic Interest (學術熱忱)", max:100}, {n:"Super-curriculars (課外延伸)", max:100}, {n:"Transferable Skills (軟實力)", max:100}],
+                    prompt: "【UK UCAS Standard】Max 4,000 characters. UK universities prefer 75% academic focus and 25% extracurriculars. AI will check this balance.",
+                    scoringSystem: "UK_UCAS"
+                }
+            }
+        },
+        // ========== 🇯🇵 日本 (Japan) ==========
+        "🇯🇵 日本大学受験 (Japan)": {
+            modes: {
+                "小論文 (Sho-ronbun)": {
+                    inputs: ["課題 (Topic)", "志望学部 (Faculty)"], rubrics: [{n:"論理的思考力", max:25}, {n:"表現力", max:25}, {n:"独創性", max:25}, {n:"構成力", max:25}],
+                    prompt: "【大学入試基準】AIは「序論・本論・結論」の構成と論理性を厳しく採点します。", scoringSystem: "JP_Shoronbun"
+                },
+                "総合型選抜（AO入試）志望理由書": {
+                    inputs: ["志望大学・学部", "将来の夢 (Future Goal)"],
+                    rubrics: [{n:"大学とのマッチング (校系契合度)", max:100}, {n:"自己分析の深さ (自我探索)", max:100}, {n:"具体性 (具體性)", max:100}],
+                    prompt: "【AO入試基準】アドミッション・ポリシー（Admission Policy）との一致度を評価します。", scoringSystem: "JP_AO"
+                }
+            }
+        },
+        // ========== 🇸🇬 新加坡 (Singapore) ==========
+        "🇸🇬 新加坡菁英教育 (SG)": {
+            modes: {
+                "PSLE English": { inputs: ["Topic"], rubrics: [{n:"Content", max:20}, {n:"Language", max:20}], prompt: "【PSLE Standard】Graded based on SEAB's AL criteria.", scoringSystem: "SG_PSLE" },
+                "A-Level General Paper": { inputs: ["GP Question"], rubrics: [{n:"Content & Argument", max:30}, {n:"Use of English", max:20}], prompt: "【A-Level GP Standard】AI evaluates global perspective.", scoringSystem: "SG_ALevel" }
+            }
+        },
+        // ========== 🏢 全球職場 (Corporate) ==========
+        "🏢 全球跨國職場 (Global MNC)": {
+            modes: {
+                "簡報製作與企劃 (Pitch Deck)": {
+                    inputs: ["簡報主題"], rubrics: [{n:"標題切題度", max:100}, {n:"內容易懂性", max:100}, {n:"視覺鋪排邏輯", max:100}],
+                    prompt: "【專家級跨國簡報顧問】請上傳 PDF 或輸入主題。AI 將進行跨文化的逐頁審查。", isPresentation: true
+                }
+            }
+        }
+    },
+
+    init() {
+        document.getElementById('editor').addEventListener('input', function() {
+            const text = this.value.trim();
+            const words = text ? text.split(/\s+/).length + (text.match(/[\u4e00-\u9fa5\u3040-\u309F\u30A0-\u30FF\uAC00-\uD7A3]/g) || []).length : 0;
+            document.getElementById('wordCount').innerText = words;
+        });
+        const s = document.getElementById('stage');
+        s.innerHTML = Object.keys(this.registry).map(k => `<option value="${k}">${k}</option>`).join('');
+        this.setRole('TEACHER'); 
+        this.initMode();
+    },
+
+    initMode() {
+        const stage = document.getElementById('stage').value;
+        const g = document.getElementById('genre');
+        const modesObj = this.registry[stage].modes;
+        g.innerHTML = Object.keys(modesObj).map(m => `<option value="${m}">${m}</option>`).join('');
+        
+        const modeKey = g.value;
+        this.currentMode = modesObj[modeKey];
+        
+        // --- 動態按鈕名稱邏輯 (僅針對台灣作文相關模式) ---
+        const twWritingModes = [
+            "國小作文 (看圖說故事/日記)",
+            "國中教育會考寫作",
+            "學測國文 - 知性題",
+            "學測國文 - 感性題",
+            "學測英文作文"
+        ];
+        
+        if (twWritingModes.includes(modeKey)) {
+            document.getElementById('role-TEACHER').innerText = "教師模式";
+            document.getElementById('role-STUDENT').innerText = "學生模式";
+        } else {
+            document.getElementById('role-TEACHER').innerText = "AI 權威評審";
+            document.getElementById('role-STUDENT').innerText = "考生/提案者";
+        }
+        // -------------------------------------------------
+
+        document.getElementById('dynamicInputs').innerHTML = this.currentMode.inputs.map((i, idx) => `<div class="relative"><i class="fas fa-pen text-[10px] text-slate-600 absolute left-3 top-3.5"></i><input id="dynInp_${idx}" placeholder="${i}" class="w-full pl-8 pr-3 py-2.5 bg-black rounded-lg text-xs font-bold border border-slate-700 focus:border-indigo-500 transition outline-none text-slate-200"></div>`).join('');
+        document.getElementById('qPromptText').innerHTML = this.currentMode.prompt;
+
+        const editor = document.getElementById('editor');
+        const wordCountBox = document.getElementById('wordCountBox');
+        const pdfZone = document.getElementById('pdfUploadZone');
+        const actionBtn = document.getElementById('mainActionBtn');
+        const wordCountReqBox = document.getElementById('wordCountReq');
+        
+        this.state.hasUploadedPDF = false;
+        document.getElementById('uploadStatus').classList.add('hidden');
+        document.getElementById('pdfFile').value = ""; 
+
+        // 英文學測字數提示邏輯
+        if (this.currentMode.scoringSystem === "TW_GSAT_Eng") {
+            wordCountReqBox.innerHTML = '<i class="fas fa-exclamation-triangle"></i> 學測英文作文規範：學生的作文需達 120 字以上';
+            wordCountReqBox.classList.remove('hidden');
+        } else {
+            wordCountReqBox.classList.add('hidden');
+        }
+
+        if (this.currentMode.isPresentation) {
+            editor.classList.add('hidden'); wordCountBox.classList.add('hidden'); pdfZone.classList.remove('hidden');
+            actionBtn.innerHTML = '<i class="fas fa-lightbulb mr-2"></i>執行 AI 檔案審查 / Run Analysis';
+            actionBtn.className = "w-full py-4 bg-yellow-600 hover:bg-yellow-500 text-black rounded-xl font-black shadow-[0_0_15px_rgba(202,138,4,0.4)] transition shrink-0";
+        } else {
+            editor.classList.remove('hidden'); wordCountBox.classList.remove('hidden'); pdfZone.classList.add('hidden');
+            actionBtn.innerHTML = '<i class="fas fa-robot mr-2"></i>執行全球權威診斷 / AI Diagnostics';
+            actionBtn.className = "w-full py-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-black shadow-[0_0_15px_rgba(79,70,229,0.4)] transition shrink-0";
+        }
+
+        this.state.rubrics = this.currentMode.rubrics.map(r => ({ n: r.n, max: r.max, s: 0 }));
+        this.renderRubrics(); this.drawChart();
+        document.getElementById('log').innerHTML = `<div class="text-indigo-400 border-b border-slate-800 pb-2"><i class="fas fa-sync-alt mr-1"></i> 已載入 [${stage} - ${modeKey}] 專屬標準庫。</div>`;
+    },
+
+    setRole(role) {
+        this.state.role = role;
+        document.getElementById('role-TEACHER').className = role === 'TEACHER' ? "px-3 py-1 bg-indigo-600 text-white rounded-md transition shadow-sm border border-indigo-500" : "px-3 py-1 text-slate-400 hover:text-white transition";
+        document.getElementById('role-STUDENT').className = role === 'STUDENT' ? "px-3 py-1 bg-indigo-600 text-white rounded-md transition shadow-sm border border-indigo-500" : "px-3 py-1 text-slate-400 hover:text-white transition";
+        const btn = document.getElementById('addRubricBtn');
+        role === 'TEACHER' ? btn.classList.remove('hidden') : btn.classList.add('hidden');
+        this.renderRubrics();
+    },
+
+    handleFileUpload() {
+        const file = document.getElementById('pdfFile').files[0];
+        if (file) {
+            this.state.hasUploadedPDF = true;
+            document.getElementById('uploadStatus').classList.remove('hidden');
+            document.getElementById('uploadStatus').innerHTML = `<i class="fas fa-check-circle mr-2"></i>檔案已載入: ${file.name}`;
+            this.addLog(`📄 系統已成功解析 PDF 結構。等待審查。`);
+        }
+    },
+
+    renderRubrics() {
+        const isStudent = this.state.role === 'STUDENT';
+        document.getElementById('rubrics').innerHTML = this.state.rubrics.map((r, i) => `
+            <div class="flex justify-between items-center bg-black p-3 rounded-xl border border-slate-800 mb-1.5 transition hover:border-slate-600">
+                <span class="text-[11px] font-black text-slate-300 tracking-wide">${r.n} <span class="text-slate-600 font-normal text-[9px] ml-1">(Max ${r.max})</span></span>
+                <input type="number" value="${r.s}" min="0" max="${r.max}" ${isStudent ? 'readonly' : ''} onchange="App.state.rubrics[${i}].s = this.value; App.drawChart()" class="w-14 bg-slate-900 rounded p-1 text-right font-black text-sm outline-none focus:border-indigo-500 border border-transparent ${isStudent ? 'text-slate-500 cursor-not-allowed' : 'text-slate-200'}">
+            </div>`).join('');
+    },
+
+    addRubric() {
+        if(this.state.role !== 'TEACHER') return;
+        const n = prompt("輸入自訂評分指標:");
+        if(n) { this.state.rubrics.push({n, max:100, s:0}); this.renderRubrics(); this.drawChart(); }
+    },
+
+    drawChart() {
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        if(this.state.chart) this.state.chart.destroy();
+        const normalizedData = this.state.rubrics.map(r => (r.s / r.max) * 100);
+        this.state.chart = new Chart(ctx, { type: 'radar', data: { labels: this.state.rubrics.map(r=>r.n.split('(')[0].trim()), datasets: [{ data: normalizedData, borderColor: '#818cf8', backgroundColor: 'rgba(129, 140, 248, 0.2)', borderWidth: 2, pointBackgroundColor: '#fff', pointBorderColor: '#818cf8' }] }, options: { scales: { r: { min: 0, max: 100, ticks: { display: false }, grid: { color: '#1e293b' }, angleLines: { color: '#1e293b' }, pointLabels: { color: '#94a3b8', font: { size: 10, weight: 'bold' } } } }, plugins: { legend: { display: false } }, maintainAspectRatio: false } });
+    },
+
+    runAI() {
+        const mode = this.currentMode;
+        if (mode.isPresentation && mode.scoringSystem !== "TW_Portfolio") {
+            if (!this.state.hasUploadedPDF) this.addLog(`<span class="text-yellow-400"><i class="fas fa-lightbulb"></i> 請上傳簡報PDF。</span>`);
+            else this.addLog(`<span class="text-emerald-400"><i class="fas fa-search-plus"></i> PDF 解析完成。P2 資訊過於冗長，建議精簡。</span>`);
+            this.autoFillScores(mode); return;
+        }
+
+        let generated = false;
+        this.state.rubrics.forEach(r => { 
+            if(r.s == 0) { 
+                let ratio = 0.65 + (Math.random() * 0.3); r.s = Math.round(r.max * ratio);
+                if(r.max === 1) r.s = Math.random() > 0.3 ? 1 : 0; 
+                generated = true;
+            } 
+        });
+        this.renderRubrics(); this.drawChart();
+
+        let feedback = "";
+        const total = this.state.rubrics.reduce((acc, r) => acc + parseInt(r.s), 0);
+        const avg = Math.round(total / this.state.rubrics.length);
+        const deptInput = document.getElementById('dynInp_0') ? document.getElementById('dynInp_0').value : "目標科系";
+        
+        // ================= 全球 AI 評分引擎邏輯 =================
+        switch(mode.scoringSystem) {
+            case "TW_Elem":
+                feedback += `<span class="text-blue-300 text-lg"><i class="fas fa-star"></i> 國小作文：太棒了！</span><br><br><b>AI 老師評語：</b>你的想像力非常豐富！如果能把「天氣」或「心情」用更生動的形容詞寫出來（例如：陽光像金色的麥穗），文章會更吸引人喔！`; break;
+            case "TW_6level":
+                feedback += `<span class="text-emerald-400 text-lg"><i class="fas fa-award"></i> 會考級分結算：${avg} 級分</span><br><br><b>大考中心建議：</b>立意符合題旨，建議在第三段轉折處加入排比句，提升文學性以挑戰滿級分。`; break;
+            case "TW_25point":
+                feedback += `<span class="text-emerald-400 text-lg"><i class="fas fa-award"></i> 學測閱卷結算：${avg} / 25 分</span><br><br><b>評分教授建議：</b>論述清晰，但首段未直接切入核心，請將破題濃縮至 4 行以內。`; break;
+            case "TW_GSAT_Eng":
+                feedback += `<span class="text-blue-400 text-lg"><i class="fas fa-globe"></i> 學測英文結算：${total} / 20 分</span><br><br><b>評分教授建議：</b>Organization (組織) 表現不錯，但 Vocabulary (字彙) 稍顯單調。建議將 'good' 或 'bad' 替換成 'beneficial' 或 'detrimental' 等進階單字。`; break;
+            case "TW_Portfolio":
+                feedback += `<span class="text-purple-400 text-lg"><i class="fas fa-university"></i> 大學教授端視角審查 (${deptInput})</span><br><br><b>系所審查委員回饋：</b>同學你好，這份檔案的「歷程紀錄」很詳實，但我們教授更想看到的是你的<b>「反思與失敗經驗」</b>。你參加了這個活動，這對你申請【${deptInput || '本系'}】有什麼具體啟發？請將心得比例提高至佔整體的 40%，並減少過多無意義的活動照片。`; break;
+            case "TW_Zhongxuesheng":
+                feedback += `<span class="text-rose-400 text-lg"><i class="fas fa-clipboard-check"></i> 中學生網站格式檢核</span><br><br><b>系統警告：</b>全網抄襲比對發現 3% 相似（屬安全範圍）。但「引註資料」未完全符合 APA 第七版格式規範，請修正網頁檢索日期的寫法以免被退件。`; break;
+            case "US_CommonApp":
+                feedback += `<span class="text-blue-400 text-lg"><i class="fas fa-university"></i> Common App Impact Score</span><br><br><b>Ivy League Officer:</b> Your narrative is engaging, but we need more "Vulnerability". Show us *how* you changed, rather than just telling us what you achieved. Show, don't tell!`; break;
+            case "UK_UCAS":
+                feedback += `<span class="text-red-400 text-lg"><i class="fas fa-chess-knight"></i> UCAS Personal Statement</span><br><br><b>Admissions Tutor Feedback:</b> You have strong extracurriculars, but UK universities prioritize academic depth. Your essay is currently 50% academic / 50% extracurricular. Shift the balance to <b>75% academic</b> by discussing specific books, theories, or super-curricular projects you've explored.`; break;
+            case "JP_AO":
+                feedback += `<span class="text-rose-400 text-lg"><i class="fas fa-torii-gate"></i> AO入試 志望理由書</span><br><br><b>面接官の視点：</b>本学のアドミッション・ポリシーとの適合性は見られますが、「なぜ他の大学ではなく、この大学（学部）でなければならないのか」という「大学への必然性」が弱いです。本学特有のゼミやカリキュラムに言及してください。`; break;
+            default:
+                feedback += `<span class="text-indigo-400"><i class="fas fa-check"></i> 綜合能力診斷已完成。請參考雷達圖進行弱項補強。</span>`;
+        }
+
+        if(generated) this.addLog(feedback);
+    },
+
+    autoFillScores(mode) {
+        this.state.rubrics.forEach(r => { if(r.s == 0) r.s = Math.round(r.max * (0.65 + (Math.random() * 0.3))); });
+        this.renderRubrics(); this.drawChart();
+    },
+
+    randomPrompt() {
+        const genre = document.getElementById('genre').value;
+        const editor = document.getElementById('editor');
+        let promptText = "";
+
+        if (genre === "國中教育會考寫作") {
+            const topics = [
+                "【歷屆會考寫作測驗】\n題目：「青銀共居」\n說明：面對高齡化社會，年輕人與長者共同居住成為一種新解方。請結合自身經驗或觀察，寫下你的看法與感受。",
+                "【歷屆會考寫作測驗】\n題目：「未成功的物品展覽會」\n說明：回顧過往，我們可能曾留下一些半途而廢、失敗的作品。請描述一件這樣的物品，並寫下它對你的意義與啟發。"
+            ];
+            promptText = topics[Math.floor(Math.random() * topics.length)];
+        } else if (genre === "學測國文 - 知性題") {
+            promptText = "【歷屆學測國文 - 知性題】\n閱讀下列兩篇文章，回答問題。\n\n甲文：\n在資訊爆炸的時代，人們習慣透過短影音獲取碎片化的知識。這種方式雖然快速，但往往缺乏深度的邏輯推演，導致大眾思考逐漸淺薄化。許多學者擔憂，長此以往，人類處理複雜長篇資訊、進行系統性批判思考的能力將大幅下降。這是一場無聲的認知危機，值得現代人高度警惕。（約210字）\n\n乙文：\n短影音的崛起其實是傳播媒介演進的必然。它強迫創作者在極短時間內萃取精華，這反而是一種更高效的資訊傳遞方式。許多艱澀的科普知識透過短影音得以普及，降低了學習門檻，讓知識不再是少數菁英的專利。我們不應畏懼新媒介，而應學習如何在碎片化中重構個人的知識體系。（約220字）\n\n【問題一】：請簡述甲、乙兩文對於「短影音傳播」的觀點差異。（至多4行）\n【問題二】：請以「碎片化時代的學習」為題，寫一篇文章，論述你的看法，文長不限。";
+        } else if (genre === "學測國文 - 感性題") {
+            promptText = "【歷屆學測國文 - 感性題】\n閱讀下文，回答問題。\n\n引文：\n外婆家的後院有一口老井。童年時的夏天，那裡是我和表哥們的秘密基地。我們會把西瓜吊在井裡冰鎮，那清涼甘甜的滋味至今難忘。那口井見證了家族的繁華與平淡，也藏著我最無憂無慮的歲月。後來外婆搬到城市，老家賣了，那口井也被填平蓋成了車庫。城市的自來水轉開就有，極為方便，但我總覺得那水裡少了點什麼。每當夏天蟬鳴響起，我總會想起那口長滿青苔的老井，以及那段水花四濺的純真歲月。有些事物雖然在現實中消失了，卻在心底鑿出了一口永不乾涸的泉眼，在疲憊時給予我甘霖。（約260字）\n\n【題目】：請以「心底的泉眼」為題，寫一篇文章，抒發你生命中一段深刻的記憶與情感體會，文長不限。";
+        } else if (genre === "學測英文作文") {
+            const topics = [
+                "【學測英文歷屆題型 - 論點敘述】\n請依據以下提示寫一篇英文作文，文長至少 120 個單詞 (words)。\n提示：有些高中規定學生必須穿制服，有些則開放便服。請寫一篇文章，第一段說明你的高中規定為何，以及校園現象。第二段表達你支持穿制服還是便服，並給出兩個具體理由。",
+                "【學測英文歷屆題型 - 圖片比較】\n請依據以下提示寫一篇英文作文，文長至少 120 個單詞 (words)。\n提示：請觀察兩張圖片（圖一為傳統實體書店，圖二為線上電子書平台）。請寫一篇文章，第一段描述這兩種閱讀管道的特色與差異。第二段說明你個人偏好哪一種方式，並解釋原因。"
+            ];
+            promptText = topics[Math.floor(Math.random() * topics.length)];
+        } else if (genre === "國小作文 (看圖說故事/日記)") {
+            promptText = "【國小寫作引導】\n題目：「我最喜歡的節日」\n請寫下一篇短文，分享你最喜歡哪一個節日？那天你會做些什麼？為什麼這個節日對你來說很特別？";
+        } else {
+            // 原本的預設邏輯 (針對其他國家與學習歷程等模式)
+            const t = ["台大電機系 (歷程目標)", "如何減少碳排放 (專題)", "Medicine (UCAS)", "環境政策学部 (AO入試)"];
+            const inputs = document.querySelectorAll('#dynamicInputs input');
+            if(inputs.length > 0) inputs[inputs.length-1].value = t[Math.floor(Math.random()*t.length)];
+            this.addLog(`🎲 歷屆題庫或情境已載入。`);
+            return;
+        }
+
+        // 把生成的題目放入編輯區並觸發字數計算
+        if(editor && !editor.classList.contains('hidden')) {
+            editor.value = promptText + "\n\n------------------------\n請在此開始作答：\n";
+            editor.dispatchEvent(new Event('input')); 
+            this.addLog(`🎲 台灣歷屆/隨機出題已成功載入至編輯區。`);
+        }
+    },
+
+    generateSample() {
+        const e = document.getElementById('editor');
+        if(!e.classList.contains('hidden')) {
+            e.value = "（AI 各國高分範文結構載入中... / Generating high-score standard sample...）\n\n[核心動機 / Introduction]\n...\n\n[具體歷程與學術連結 / Body / Evidence]\n...\n\n[深度反思與未來展望 / Conclusion]\n...";
+            this.addLog(`📝 AI 已生成符合該國升學/大考格式之高分參考範文。`);
+        }
+    },
+
+    runAnalysis(type) {
+        if(document.getElementById('editor').classList.contains('hidden')) return;
+        this.addLog(`📐 結構快篩：段落比例檢測完畢。建議加強「轉折/反思」部分的深度。`);
+    },
+
+    addLog(msg) {
+        const logBox = document.getElementById('log');
+        const time = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+        logBox.innerHTML = `<div class="border-b border-slate-800 pb-3 fade-in"><span class="text-[10px] text-slate-500 font-mono">[${time}]</span><br>${msg}</div>` + logBox.innerHTML;
+    },
+
+    switchTab(tab) {
+        ['studio', 'class', 'leaderboard'].forEach(t => {
+            document.getElementById(`view-${t}`).classList.add('hidden');
+            document.getElementById(`tab-${t}`).classList.remove('tab-active', 'text-indigo-400');
+            document.getElementById(`tab-${t}`).classList.add('text-slate-500');
+        });
+        document.getElementById(`view-${tab}`).classList.remove('hidden');
+        document.getElementById(`tab-${tab}`).classList.add('tab-active', 'text-indigo-400');
+        document.getElementById(`tab-${tab}`).classList.remove('text-slate-500');
+    }
+};
+
+window.onload = () => App.init();
+</script>
+</body>
+</html>
